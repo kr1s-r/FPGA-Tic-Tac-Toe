@@ -126,12 +126,36 @@ module top_level(
         .blue_vga(blue_video_internal)
     );
     
+    // ------- VGA PIXEL CLOCK ------
+    // MMCM makes a real 25 MHz pixel clock from the 100 MHz board clock
+    // (100 MHz x 10 = 1000 MHz VCO, / 40 = 25 MHz). This is the same block the
+    // Clocking Wizard IP generates. Vivado derives the 25 MHz clock constraint
+    // from it automatically, so the VGA path is timed against 40 ns instead of 10 ns.
+    logic pix_clk_unbuf, pix_clk, pix_clk_fb;
+    MMCME2_BASE #(
+        .CLKIN1_PERIOD(10.0),      // 100 MHz input
+        .DIVCLK_DIVIDE(1),
+        .CLKFBOUT_MULT_F(10.0),    // VCO = 1000 MHz
+        .CLKOUT0_DIVIDE_F(40.0)    // 1000 / 40 = 25 MHz
+    ) PIXEL_CLK_MMCM (
+        .CLKIN1(clk),
+        .CLKFBIN(pix_clk_fb),
+        .CLKFBOUT(pix_clk_fb),
+        .CLKOUT0(pix_clk_unbuf),
+        .RST(1'b0),
+        .PWRDWN(1'b0),
+        .LOCKED(),
+        .CLKFBOUTB(), .CLKOUT0B(), .CLKOUT1(), .CLKOUT1B(), .CLKOUT2(), .CLKOUT2B(),
+        .CLKOUT3(), .CLKOUT3B(), .CLKOUT4(), .CLKOUT5(), .CLKOUT6()
+    );
+    BUFG PIXEL_CLK_BUFG (.I(pix_clk_unbuf), .O(clk25));   // global clock buffer
+
     // ------- VGA ------
     vga #(
         .TOTAL_ROWS(TOTAL_ROWS),
         .TOTAL_COLS(TOTAL_COLS)
     ) VGA (
-        .clk(clk),
+        .clk(clk25),             // VGA now runs on the 25 MHz pixel clock
         .reset(reset),
         .red_in(red_video_internal),
         .green_in(green_video_internal),

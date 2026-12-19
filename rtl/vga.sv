@@ -24,7 +24,7 @@ module vga #(
     parameter TOTAL_ROWS = 525
 )
 (
-    input  logic        clk,
+    input  logic        clk,        // clk is now the real 25 MHz pixel clock from the MMCM in top_level,
     input  logic        reset,
     input  logic [3:0]  red_in,
     input  logic [3:0]  green_in,
@@ -41,12 +41,13 @@ module vga #(
     // Clock Divider
     // VGA uses 25 MHz,
     // Instead of dividing the CLK, we use an enabled counter that pulses
-    logic clk_en;
-    clk_divider #(.N(4)) CLOCK_DIVIDER (
-        .clk(clk),
-        .reset(reset),
-        .clk_en(clk_en)
-    );
+//    logic clk_en;
+//    clk_divider #(.N(4)) CLOCK_DIVIDER (
+//        .clk(clk),
+//        .reset(reset),
+//        .clk_en(clk_en)
+//    );
+
     
     // Drives Red/Green/Blue video (contains all the patterns and selects)
 //    vga_testpattern_gen #(

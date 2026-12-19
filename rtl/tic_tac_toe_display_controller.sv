@@ -1,4 +1,3 @@
-`timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
 // Company: 
 // Engineer: 
@@ -96,22 +95,39 @@ module tic_tac_toe_display_controller #(
                       (v_count >= dot_y - DOT_WIDTH  && v_count <= dot_y + DOT_WIDTH);
 
     /* X and O drawing logic */
-
+    logic [1:0] col, row;
+    logic [1:0] curr_cell;
+    
     // cell_x and cell_y give us the center of the cell based on where the current pixel is
     always_comb begin
-        if      (h_count < CELL_LENGTH)   cell_x = 106;   // left column
-        else if (h_count < CELL_LENGTH*2) cell_x = 319;   // middle column
-        else                             cell_x = 533;   // right column
+        if      (h_count < CELL_LENGTH)   begin cell_x = 106; col = 2'd0; end   // left column
+        else if (h_count < CELL_LENGTH*2) begin cell_x = 319; col = 2'd1; end   // middle column
+        else                              begin cell_x = 533; col = 2'd2; end   // right column
 
-        if      (v_count < CELL_HEIGHT)   cell_y = 80;   // top row
-        else if (v_count < CELL_HEIGHT*2) cell_y = 240;  // middle row
-        else                              cell_y = 400;  // bottom row
+        if      (v_count < CELL_HEIGHT)   begin cell_y = 80;  row = 2'd0; end   // top row
+        else if (v_count < CELL_HEIGHT*2) begin cell_y = 240; row = 2'd1; end   // middle row
+        else                              begin cell_y = 400; row = 2'd2; end   // bottom row
+    end
+    
+    always_comb begin
+        case ({row, col})
+            {2'd0, 2'd0}: curr_cell = c0;   // cell 0
+            {2'd0, 2'd1}: curr_cell = c1;   // cell 1
+            {2'd0, 2'd2}: curr_cell = c2;   // cell 2
+            {2'd1, 2'd0}: curr_cell = c3;   // cell 3
+            {2'd1, 2'd1}: curr_cell = c4;   // cell 4
+            {2'd1, 2'd2}: curr_cell = c5;   // cell 5
+            {2'd2, 2'd0}: curr_cell = c6;   // cell 6
+            {2'd2, 2'd1}: curr_cell = c7;   // cell 7
+            {2'd2, 2'd2}: curr_cell = c8;   // cell 8
+            default:      curr_cell = c0;
+        endcase
     end
 
     // "\": this diagonal occurs when h_count - v_count is the same everywhere on the line
-    // occurs when h_count - v_count = cell_x - cell_y
-    assign x_diag1 = (h_count + cell_y + X_WIDTH >= v_count + cell_x) &&
-                     (h_count + cell_y <= v_count + cell_x + X_WIDTH);
+    // occurs when h_count - v_count = cell_x - cell_y   
+    assign x_diag1 = (h_count - v_count >= cell_x - cell_y - X_WIDTH) &&
+                     (h_count - v_count <= cell_x - cell_y + X_WIDTH);
     
     // "/": this diagonal occurs when h_count + v_count is the same everywhere on the line
     // occurs when h_count + v_count = cell_x + cell_y
@@ -134,7 +150,10 @@ module tic_tac_toe_display_controller #(
     assign draw_o = (h_count >= cell_x - O_LENGTH && h_count <= cell_x + O_LENGTH) &&
                     (v_count >= cell_y - O_WIDTH  && v_count <= cell_y + O_WIDTH);
     
-    /* Color Mux */
+    /* Color Mux */    
+    logic draw_symbol;
+    assign draw_symbol = (curr_cell == P1 && draw_x) || (curr_cell == P2 && draw_o);
+    
     always_comb begin
         // draw tic-tac-toe grid lines
         if (hline | vline) begin
@@ -150,67 +169,11 @@ module tic_tac_toe_display_controller #(
             blue_vga = 4'hF;
         end
         
-        // cell 0
-        else if (h_count < CELL_LENGTH && v_count < CELL_HEIGHT) begin
-            red_vga =   ((c0 == P1 && draw_x) || (c0 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c0 == P1 && draw_x) || (c0 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c0 == P1 && draw_x) || (c0 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 1
-        else if (h_count < (CELL_LENGTH*2) && v_count < CELL_HEIGHT) begin
-            red_vga =   ((c1 == P1 && draw_x) || (c1 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c1 == P1 && draw_x) || (c1 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c1 == P1 && draw_x) || (c1 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 2
-        else if (h_count < (CELL_LENGTH*3) && v_count < CELL_HEIGHT) begin
-            red_vga =   ((c2 == P1 && draw_x) || (c2 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c2 == P1 && draw_x) || (c2 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c2 == P1 && draw_x) || (c2 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 3
-        else if (h_count < CELL_LENGTH && v_count < (CELL_HEIGHT*2)) begin
-            red_vga =   ((c3 == P1 && draw_x) || (c3 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c3 == P1 && draw_x) || (c3 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c3 == P1 && draw_x) || (c3 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 4
-        else if (h_count < (CELL_LENGTH*2) && v_count < (CELL_HEIGHT*2)) begin
-            red_vga =   ((c4 == P1 && draw_x) || (c4 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c4 == P1 && draw_x) || (c4 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c4 == P1 && draw_x) || (c4 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 5
-        else if (h_count < (CELL_LENGTH*3) && v_count < (CELL_HEIGHT*2)) begin
-            red_vga =   ((c5 == P1 && draw_x) || (c5 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c5 == P1 && draw_x) || (c5 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c5 == P1 && draw_x) || (c5 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 6
-        else if (h_count < CELL_LENGTH && v_count < (CELL_HEIGHT*3)) begin
-            red_vga =   ((c6 == P1 && draw_x) || (c6 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c6 == P1 && draw_x) || (c6 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c6 == P1 && draw_x) || (c6 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 7
-        else if (h_count < (CELL_LENGTH*2) && v_count < (CELL_HEIGHT*3)) begin
-            red_vga =   ((c7 == P1 && draw_x) || (c7 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c7 == P1 && draw_x) || (c7 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c7 == P1 && draw_x) || (c7 == P2 && draw_o)) ? 4'hF : 4'h0;
-        end
-        
-        // cell 8
-        else if (h_count < (CELL_LENGTH*3) && v_count < (CELL_HEIGHT*3)) begin
-            red_vga =   ((c8 == P1 && draw_x) || (c8 == P2 && draw_o)) ? 4'hF : 4'h0;
-            green_vga = ((c8 == P1 && draw_x) || (c8 == P2 && draw_o)) ? 4'hF : 4'h0;
-            blue_vga =  ((c8 == P1 && draw_x) || (c8 == P2 && draw_o)) ? 4'hF : 4'h0;
+        // draw X or O
+        else if (draw_symbol) begin
+            red_vga = 4'hF;
+            green_vga = 4'hF;
+            blue_vga = 4'hF;
         end
         
         // default: make screen black
