@@ -2,35 +2,29 @@
 module tic_tac_toe(
     input logic clk,
     input logic reset,
-    input logic rx_data_valid,
-    input logic [7:0] rx_byte,
-    // include outputs
-    output logic [17:0] board,          // 9 cells x 2 bits each (00=empty, 01=P1, 10=P2)
-    output logic [1:0] game_state,      // default game state to play state
-    output logic [3:0] cell_address,
-    output logic player_turn
+    
+    input logic key_valid,
+    input keys_pkg::key_t key_type,
+    input logic [9:0] h_count,
+    input logic [9:0] v_count,
+    output logic [3:0] red,
+    output logic [3:0] green,
+    output logic [3:0] blue
 );
     
     // Internal Signals
-    logic key_valid;
-    logic [2:0] key_type;
     logic move_valid;
     logic cell_empty;
     logic p1_win, p2_win, draw;
     logic game_over;
     logic ram_we;
     logic [1:0] ram_wd;
-    logic [1:0] ram_rd;            
+    logic [1:0] ram_rd;  
     
-    // Parse UART keystrokes
-    input_handler INPUT_HANDLER (
-        .clk(clk),
-        .reset(reset),
-        .rx_data_valid(rx_data_valid),
-        .rx_byte(rx_byte),
-        .key_valid(key_valid),
-        .key_type(key_type)
-    );
+    logic [17:0] board;          // 9 cells x 2 bits each (00=empty, 01=P1, 10=P2)
+    logic [1:0] game_state;      // default game state to play state
+    logic [3:0] cell_address;
+    logic player_turn;          
     
     // Track cursor position
     cursor_tracker CURSOR (
@@ -79,5 +73,18 @@ module tic_tac_toe(
         .game_over(game_over)
     );
     
+    // Display Controller - drawing logic
+    // Renderer: board state + pixel position -> color
+    tic_tac_toe_display_controller RENDER (
+        .h_count(h_count),
+        .v_count(v_count),
+        .board(board),
+        .cell_address(cell_address),
+        .game_state(game_state),
+        .player_turn(player_turn),
+        .red_vga(red),
+        .green_vga(green),
+        .blue_vga(blue)
+    );
+    
 endmodule
-

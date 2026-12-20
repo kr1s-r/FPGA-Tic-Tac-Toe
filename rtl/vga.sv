@@ -68,7 +68,6 @@ module vga #(
         .TOTAL_COLS(TOTAL_COLS)
     ) VGA_CONTROLLER (
         .clk(clk),
-        .clk_en(clk_en),
         .reset(reset),
         .red_in(red_in),
         .green_in(green_in),

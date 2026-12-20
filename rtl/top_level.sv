@@ -46,6 +46,9 @@ module top_level(
     logic tx_serial;
     logic tx_done;
     
+    logic key_valid;
+    keys_pkg::key_t key_type;
+    
     logic [3:0] pattern;
     logic [$clog2(TOTAL_COLS)-1:0] col_count;
     logic [$clog2(TOTAL_ROWS)-1:0] row_count;
@@ -100,30 +103,28 @@ module top_level(
 //        if (reset) pattern <= 4'b0000;
 //        else pattern <= rx_byte[3:0];
 //    end
+
+    // Parse UART keystrokes
+    input_handler INPUT_HANDLER (
+        .clk(clk),
+        .reset(reset),
+        .rx_data_valid(rx_data_valid),
+        .rx_byte(rx_byte),
+        .key_valid(key_valid),
+        .key_type(key_type)
+    );
     
     // ------ TIC TAC TOE GAME ------
     tic_tac_toe TTT (
         .clk(clk),
         .reset(reset),
-        .rx_data_valid(rx_data_valid),
-        .rx_byte(rx_byte),
-        .board(board),
-        .cell_address(cell_address),
-        .game_state(game_state),
-        .player_turn(player_turn)
-    );
-    
-    // Display Controller - drawing logic
-    tic_tac_toe_display_controller TTT_VGA (
+        .key_valid(key_valid),
+        .key_type(key_type),
         .h_count(col_count),
         .v_count(row_count),
-        .board(board),
-        .cell_address(cell_address),
-        .game_state(game_state),
-        .player_turn(player_turn),
-        .red_vga(red_video_internal),
-        .green_vga(green_video_internal),
-        .blue_vga(blue_video_internal)
+        .red(red_video_internal),
+        .green(green_video_internal),
+        .blue(blue_video_internal)
     );
     
     // ------- VGA PIXEL CLOCK ------
@@ -131,7 +132,7 @@ module top_level(
     // (100 MHz x 10 = 1000 MHz VCO, / 40 = 25 MHz). This is the same block the
     // Clocking Wizard IP generates. Vivado derives the 25 MHz clock constraint
     // from it automatically, so the VGA path is timed against 40 ns instead of 10 ns.
-    logic pix_clk_unbuf, pix_clk, pix_clk_fb;
+    logic pix_clk_unbuf, pix_clk_fb, clk25;
     MMCME2_BASE #(
         .CLKIN1_PERIOD(10.0),      // 100 MHz input
         .DIVCLK_DIVIDE(1),
